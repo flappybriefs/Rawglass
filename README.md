@@ -1,4 +1,4 @@
-![Downloads](https://img.shields.io/github/downloads/用户名/仓库名/total)
+![Downloads](https://img.shields.io/github/downloads/flappybriefs/Rawglass/total)
 # RawGlass — 原生 macOS 专业 RAW 显影与摄影后期工作站
 
 **RawGlass** 是一款专为 Apple Silicon Mac 打造的原生非破坏性 RAW 显影、调色与专业摄影后期软件。基于 SwiftUI、Metal 与 CoreML 构建，坚持 **32 位场景线性色彩管线** 与 **以旁车（Sidecar）为唯一权威的目录架构**，在高像素（61MP / 100MP）RAW 实时交互、精准色彩控制、AI 局部蒙版以及星空/全景/HDR 计算摄影之间兼顾画质上限与跟手体验。
