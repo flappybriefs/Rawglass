@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RawGlass — 原生 macOS 专业 RAW 暗房与图像处理软件</title>
+  <meta name="description" content="RawGlass 是一款为 macOS 打造的原生专业 RAW 图像处理软件，提供 AI 高感降噪、特色观察图层、AI 智能蒙版、颜色切片、三维色彩分级与高效图库管理。" />
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img src="./assets/app-icon.png" alt="RawGlass 图标" class="brand-icon" />
+        <span class="brand-name">RawGlass</span>
+        <span class="badge-beta">Beta</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#ai-denoise">AI 降噪</a>
+        <a href="#inspection-layers">观察图层</a>
+        <a href="#features">核心功能</a>
+        <a href="#download">下载与安装</a>
+      </nav>
+      <a href="#download" class="btn btn-primary btn-sm nav-cta">下载 macOS 版</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero 首屏 -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="dot"></span>
+            <span data-bind="heroVersion">RawGlass 0.3.5 Beta · 公开测试版</span>
+          </div>
+          <h1>为真实光影而生<br /><span class="gradient-text">原生 macOS 专业 RAW 暗房</span></h1>
+          <p class="hero-subtitle">
+            从批量导入、图库筛选到专业显影调色，一站式非破坏性工作流。内置 AI 高感降噪、独家观察图层、精准智能蒙版与实时 RGB 示波器，让每一张 RAW 原片都清晰可控。
+          </p>
+          <div class="hero-actions">
+            <a href="#download" class="btn btn-primary btn-lg" data-download-trigger>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>下载 macOS 测试版</span>
+              <span class="btn-meta" data-bind="sizeTag">214 MB</span>
+            </a>
+            <a href="#ai-denoise" class="btn btn-secondary btn-lg">体验 AI 降噪对比</a>
+          </div>
+          <div class="hero-specs">
+            <span data-bind="arch">Apple Silicon (M 系列芯片)</span>
+            <span class="sep">·</span>
+            <span data-bind="minOS">macOS 26.0+</span>
+            <span class="sep">·</span>
+            <span>Build <span data-bind="build">20261216.2210</span></span>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <!-- HTML 交互式 RawGlass 界面演示器（纯功能展示，非实际修图引擎） -->
+          <div class="rg-app" id="rgApp" aria-label="RawGlass 交互式界面演示">
+            <!-- 顶部 macOS 工具栏 -->
+            <div class="rg-topbar">
+              <div class="rg-topbar-left">
+                <div class="traffic-lights" aria-hidden="true">
+                  <span class="tl red"></span>
+                  <span class="tl yellow"></span>
+                  <span class="tl green"></span>
+                </div>
+                <div class="rg-seg" role="tablist" aria-label="主工作区切换">
+                  <button type="button" class="rg-seg-btn" data-rg-mode="library" role="tab" aria-selected="false">图库</button>
+                  <button type="button" class="rg-seg-btn active" data-rg-mode="edit" role="tab" aria-selected="true">编辑</button>
+                </div>
+                <button type="button" class="rg-tool-btn" data-rg-mode="import" title="打开导入视图">导入</button>
+                <button type="button" class="rg-tool-btn" id="rgExportBtn" title="查看导出选项">导出</button>
+              </div>
+
+              <div class="rg-topbar-center">
+                <span class="rg-file-pill">
+                  <strong id="rgFileName">DSC06399.ARW</strong>
+                  <span class="rg-exif-sep">·</span>
+                  <span id="rgFileExif">200 mm · f/8 · 1/50 s · ISO 100</span>
+                </span>
+              </div>
+
+              <div class="rg-topbar-right">
+                <button type="button" class="rg-scope-btn active" id="rgScopeToggle" aria-pressed="true">示波器</button>
+                <div class="rg-dropdown-wrap">
+                  <button type="button" class="rg-tool-btn rg-inspect-trigger" id="rgInspectBtn" aria-haspopup="true" aria-expanded="false">
+                    <span class="rg-dot"></span>
+                    <span id="rgInspectLabel">观察图层</span>
+                  </button>
+                  <div class="rg-popover hidden" id="rgInspectMenu" role="menu">
+                    <div class="rg-popover-title">观察图层</div>
+                    <button type="button" class="rg-popover-item active" data-rg-inspect="off" role="menuitem">✓ 关闭观察图层</button>
+                    <button type="button" class="rg-popover-item" data-rg-inspect="luminance" role="menuitem">亮度</button>
+                    <button type="button" class="rg-popover-item" data-rg-inspect="saturation" role="menuitem">饱和度</button>
+                    <button type="button" class="rg-popover-item" data-rg-inspect="banding" role="menuitem">色阶断层</button>
+                  </div>
+                </div>
+                <button type="button" class="rg-tool-btn" id="rgOriginalBtn" aria-pressed="false">原图</button>
+              </div>
+            </div>
+
+            <!-- ==================== 模式 1：编辑工作区 ==================== -->
+            <div class="rg-workspace" data-rg-workspace="edit">
+              <div class="rg-edit-grid">
+                <!-- 左侧面板：导航器 / 预设 / 虚拟副本 / 快照 / 操作历史 -->
+                <aside class="rg-left-panel" aria-label="左侧工作面板">
+                  <div class="rg-panel-box">
+                    <div class="rg-box-title">
+                      <span>导航器</span>
+                      <span class="rg-zoom-readout" id="rgNavZoom">适合</span>
+                    </div>
+                    <div class="rg-nav-thumb">
+                      <img id="rgNavImg" src="./assets/samples/sunset.jpg" alt="导航器预览" />
+                    </div>
+                  </div>
+
+                  <details class="rg-acc" open>
+                    <summary>预设</summary>
+                    <div class="rg-acc-body rg-list-items">
+                      <button type="button" class="rg-list-item active" data-rg-preset="显色跟随设置">✓ 显色跟随设置</button>
+                      <button type="button" class="rg-list-item" data-rg-preset="中性">中性</button>
+                      <button type="button" class="rg-list-item" data-rg-preset="自然">自然</button>
+                      <button type="button" class="rg-list-item" data-rg-preset="鲜明">鲜明</button>
+                      <button type="button" class="rg-list-item" data-rg-preset="黑白">黑白</button>
+                    </div>
+                  </details>
+
+                  <details class="rg-acc" open>
+                    <summary>虚拟副本 <span class="rg-count">2</span></summary>
+                    <div class="rg-acc-body rg-list-items">
+                      <button type="button" class="rg-list-item" data-rg-variant="主版本">主版本</button>
+                      <button type="button" class="rg-list-item active" data-rg-variant="空白变体 1">● 空白变体 1</button>
+                    </div>
+                  </details>
+
+                  <details class="rg-acc">
+                    <summary>快照 <span class="rg-count">1</span></summary>
+                    <div class="rg-acc-body rg-list-items">
+                      <button type="button" class="rg-list-item active">基础显影快照</button>
+                    </div>
+                  </details>
+
+                  <details class="rg-acc" open>
+                    <summary>操作历史</summary>
+                    <div class="rg-acc-body rg-history-list" id="rgHistoryList">
+                      <div class="rg-history-item active"><span>初始载入示例</span><time>刚刚</time></div>
+                      <div class="rg-history-item"><span>启用镜头配置文件</span><time>00:51</time></div>
+                      <div class="rg-history-item"><span>创建空白变体 1</span><time>00:50</time></div>
+                    </div>
+                  </details>
+                </aside>
+
+                <!-- 中央画布区 -->
+                <div class="rg-canvas-area">
+                  <div class="rg-demo-pill" id="rgCanvasStatus">交互演示模式 · 可点击、滚动体验界面功能</div>
+
+                  <!-- 蒙版浮窗（在蒙版分页点击工具时显示） -->
+                  <div class="rg-mask-hud hidden" id="rgMaskHud">
+                    <div class="rg-mask-hud-head">
+                      <span>蒙版图层 <strong id="rgMaskCount">1</strong></span>
+                      <button type="button" class="rg-hud-close" id="rgMaskClearBtn" title="清除示例蒙版">清除</button>
+                    </div>
+                    <div class="rg-mask-hud-item">
+                      <span class="rg-mask-dot"></span>
+                      <span id="rgMaskActiveName">识别天空</span>
+                      <span class="rg-mask-pct" id="rgMaskOpacityVal">100%</span>
+                    </div>
+                    <label class="rg-hud-slider">
+                      <span>不透明度</span>
+                      <input type="range" min="0" max="100" value="100" id="rgMaskOpacity" />
+                    </label>
+                  </div>
+
+                  <div class="rg-canvas-viewport" id="rgCanvasViewport">
+                    <div class="rg-photo-wrap" id="rgPhotoWrap">
+                      <img id="rgMainPhoto" src="./assets/samples/sunset.jpg" alt="RawGlass 示例照片" draggable="false" />
+                      <div class="rg-mask-overlay hidden" id="rgMaskOverlay"></div>
+                    </div>
+                  </div>
+
+                  <div class="rg-zoom-bar" role="group" aria-label="画布缩放控制">
+                    <button type="button" data-rg-zoom="out" title="缩小">−</button>
+                    <button type="button" class="active" data-rg-zoom="fit">适合</button>
+                    <button type="button" data-rg-zoom="100">1:1</button>
+                    <button type="button" data-rg-zoom="in" title="放大">+</button>
+                  </div>
+                </div>
+
+                <!-- 右侧检查器（可滚动，完整还原 4 个分页与所有支持功能） -->
+                <aside class="rg-right-panel" aria-label="右侧功能检查器">
+                  <!-- 顶部示波器 -->
+                  <div class="rg-scope-box" id="rgScopeBox">
+                    <div class="rg-scope-head">
+                      <div class="rg-mini-seg" role="tablist" aria-label="示波器类型">
+                        <button type="button" class="rg-mini-btn" data-rg-scope="hist">直方</button>
+                        <button type="button" class="rg-mini-btn active" data-rg-scope="wave">波形</button>
+                        <button type="button" class="rg-mini-btn" data-rg-scope="vec">矢量</button>
+                      </div>
+                      <span class="rg-scope-channel">RGB</span>
+                    </div>
+                    <div class="rg-scope-screen" id="rgScopeScreen">
+                      <!-- 波形 SVG -->
+                      <svg data-scope-svg="wave" viewBox="0 0 240 68" preserveAspectRatio="none">
+                        <line x1="0" y1="34" x2="240" y2="34" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3" />
+                        <path d="M0,62 C40,56 75,44 108,16 C118,6 122,6 132,16 C165,44 200,56 240,62 L240,68 L0,68 Z" fill="rgba(235,64,78,0.45)" />
+                        <path d="M0,64 C48,60 88,52 114,32 C120,22 124,22 130,32 C156,52 192,60 240,64 L240,68 L0,68 Z" fill="rgba(76,217,100,0.38)" />
+                        <path d="M0,65 C55,62 96,58 118,46 C122,42 124,42 128,46 C148,58 188,62 240,65 L240,68 L0,68 Z" fill="rgba(64,156,255,0.45)" />
+                      </svg>
+                      <!-- 直方图 SVG -->
+                      <svg data-scope-svg="hist" class="hidden" viewBox="0 0 240 68" preserveAspectRatio="none">
+                        <path d="M0,68 L10,58 L26,24 L42,14 L60,36 L88,48 L128,56 L175,60 L215,52 L228,18 L240,68 Z" fill="rgba(235,64,78,0.42)" />
+                        <path d="M0,68 L14,62 L32,34 L54,28 L82,46 L124,58 L180,62 L222,44 L240,68 Z" fill="rgba(76,217,100,0.35)" />
+                        <path d="M0,68 L18,52 L38,20 L62,38 L95,54 L150,62 L240,68 Z" fill="rgba(64,156,255,0.42)" />
+                      </svg>
+                      <!-- 矢量示波器 SVG -->
+                      <svg data-scope-svg="vec" class="hidden" viewBox="0 0 240 68">
+                        <circle cx="120" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.14)" />
+                        <circle cx="120" cy="34" r="15" fill="none" stroke="rgba(255,255,255,0.08)" />
+                        <line x1="92" y1="34" x2="148" y2="34" stroke="rgba(255,255,255,0.08)" />
+                        <line x1="120" y1="6" x2="120" y2="62" stroke="rgba(255,255,255,0.08)" />
+                        <ellipse cx="127" cy="27" rx="14" ry="8" transform="rotate(-24 127 27)" fill="rgba(224,62,136,0.5)" />
+                        <circle cx="120" cy="34" r="2" fill="#fff" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- 4 个核心工具分页：调整 / 裁切 / 移去 / 蒙版 -->
+                  <div class="rg-tool-tabs" role="tablist" aria-label="右侧工具分页">
+                    <button type="button" class="rg-ttab active" data-rg-ttab="adjust" role="tab" aria-selected="true">调整</button>
+                    <button type="button" class="rg-ttab" data-rg-ttab="crop" role="tab" aria-selected="false">裁切</button>
+                    <button type="button" class="rg-ttab" data-rg-ttab="heal" role="tab" aria-selected="false">移去</button>
+                    <button type="button" class="rg-ttab" data-rg-ttab="mask" role="tab" aria-selected="false">蒙版</button>
+                  </div>
+
+                  <!-- 可滚动面板主体 -->
+                  <div class="rg-inspector-scroll">
+                    <!-- 分页 1：调整 -->
+                    <div class="rg-tpane" data-rg-tpane="adjust">
+                      <div class="rg-cat-pills" role="group" aria-label="调整模块分类">
+                        <button type="button" class="rg-cat-pill active" data-rg-cat="all">全部</button>
+                        <button type="button" class="rg-cat-pill" data-rg-cat="basic">基础</button>
+                        <button type="button" class="rg-cat-pill" data-rg-cat="color">调色</button>
+                        <button type="button" class="rg-cat-pill" data-rg-cat="optics">光学</button>
+                      </div>
+
+                      <details class="rg-mod" data-cat="basic" open>
+                        <summary>白平衡</summary>
+                        <div class="rg-mod-body">
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>色温</span><span data-val="temp">5559 K</span></div>
+                            <input type="range" class="rg-range rg-range-temp" min="2500" max="9500" value="5559" data-bind-val="temp" data-suffix=" K" data-label="调整色温" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>色调</span><span data-val="tint">+2</span></div>
+                            <input type="range" class="rg-range rg-range-tint" min="-50" max="50" value="2" data-bind-val="tint" data-signed="true" data-label="调整色调" />
+                          </div>
+                        </div>
+                      </details>
+
+                      <details class="rg-mod" data-cat="basic" open>
+                        <summary>光线</summary>
+                        <div class="rg-mod-body">
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>曝光</span><span data-val="exp">+0.8</span></div>
+                            <input type="range" class="rg-range" min="-30" max="30" value="8" data-bind-val="exp" data-scale="0.1" data-signed="true" data-label="调整曝光" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>高光</span><span data-val="hl">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="hl" data-signed="true" data-label="调整高光" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>阴影</span><span data-val="sh">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="sh" data-signed="true" data-label="调整阴影" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>白色色阶</span><span data-val="wh">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="wh" data-signed="true" data-label="调整白色色阶" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>黑色色阶</span><span data-val="bk">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="bk" data-signed="true" data-label="调整黑色色阶" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>对比度</span><span data-val="ct">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="ct" data-signed="true" data-label="调整对比度" />
+                          </div>
+                        </div>
+                      </details>
+
+                      <details class="rg-mod" data-cat="basic">
+                        <summary>颜色与质感</summary>
+                        <div class="rg-mod-body">
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>自然饱和度</span><span data-val="vib">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="vib" data-signed="true" data-label="调整自然饱和度" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>饱和度</span><span data-val="sat">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="sat" data-signed="true" data-label="调整饱和度" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>纹理</span><span data-val="tex">0</span></div>
+                            <input type="range" class="rg-range" min="-100" max="100" value="0" data-bind-val="tex" data-signed="true" data-label="调整纹理" />
+                          </div>
+                        </div>
+                      </details>
+
+                      <details class="rg-mod" data-cat="color" open>
+                        <summary>颜色切片</summary>
+                        <div class="rg-mod-body">
+                          <div class="rg-wheel-box">
+                            <div class="rg-color-ring"><span>红色<br /><small>±42°</small></span></div>
+                          </div>
+                          <div class="rg-chip-row">
+                            <button type="button" class="rg-sub-chip" data-slice="品红">品红</button>
+                            <button type="button" class="rg-sub-chip active" data-slice="红色">红色</button>
+                            <button type="button" class="rg-sub-chip" data-slice="肤色">肤色</button>
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>色相</span><span data-val="shue">0</span></div>
+                            <input type="range" class="rg-range" min="-50" max="50" value="0" data-bind-val="shue" data-signed="true" data-label="调整颜色切片色相" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>明度</span><span data-val="slum">0</span></div>
+                            <input type="range" class="rg-range" min="-50" max="50" value="0" data-bind-val="slum" data-signed="true" data-label="调整颜色切片明度" />
+                          </div>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>浓郁度</span><span data-val="sden">0</span></div>
+                            <input type="range" class="rg-range" min="-50" max="50" value="0" data-bind-val="sden" data-signed="true" data-label="调整颜色切片浓郁度" />
+                          </div>
+                        </div>
+                      </details>
+
+                      <details class="rg-mod" data-cat="color">
+                        <summary>色彩分级（色度扭曲）</summary>
+                        <div class="rg-mod-body">
+                          <div class="rg-chip-row">
+                            <button type="button" class="rg-sub-chip" data-warper="色度扭曲">色度扭曲</button>
+                            <button type="button" class="rg-sub-chip active" data-warper="色相-饱和度">色相-饱和度</button>
+                            <button type="button" class="rg-sub-chip" data-warper="色度-亮度">色度-亮度</button>
+                          </div>
+                          <div class="rg-warper-grid" aria-hidden="true">
+                            <div class="rg-warper-disc"></div>
+                          </div>
+                        </div>
+                      </details>
+
+                      <details class="rg-mod" data-cat="optics" open>
+                        <summary>细节与 AI 降噪</summary>
+                        <div class="rg-mod-body">
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>锐化强度</span><span data-val="sharp">46</span></div>
+                            <input type="range" class="rg-range" min="0" max="100" value="46" data-bind-val="sharp" data-label="调整锐化强度" />
+                          </div>
+                          <label class="rg-check-row">
+                            <input type="checkbox" checked id="rgAiDenoiseCheck" />
+                            <span>启用 AI 降噪（实时混合）</span>
+                          </label>
+                          <div class="rg-slider-row">
+                            <div class="rg-slider-head"><span>AI 降噪强度</span><span data-val="ai">75</span></div>
+                            <input type="range" class="rg-range" min="0" max="100" value="75" data-bind-val="ai" data-label="调整 AI 降噪强度" />
+                          </div>
+                        </div>
+                      </details>
+
+                      <details class="rg-mod" data-cat="optics">
+                        <summary>镜头校正</summary>
+                        <div class="rg-mod-body">
+                          <label class="rg-check-row"><input type="checkbox" checked /><span>移除色差</span></label>
+                          <label class="rg-check-row"><input type="checkbox" checked /><span>启用配置文件校正</span></label>
+                          <div class="rg-kv"><span>制造商</span><strong>Sony</strong></div>
+                          <div class="rg-kv"><span>镜头型号</span><strong>FE 70-200mm F4 Macro G</strong></div>
+                        </div>
+                      </details>
+                    </div>
+
+                    <!-- 分页 2：裁切 -->
+                    <div class="rg-tpane hidden" data-rg-tpane="crop">
+                      <div class="rg-pane-title">裁切与旋转</div>
+                      <div class="rg-ratio-grid">
+                        <button type="button" class="rg-sub-chip active" data-crop-ratio="原始比例">原始比例</button>
+                        <button type="button" class="rg-sub-chip" data-crop-ratio="自由">自由</button>
+                        <button type="button" class="rg-sub-chip" data-crop-ratio="1:1">1:1</button>
+                        <button type="button" class="rg-sub-chip" data-crop-ratio="4:3">4:3</button>
+                        <button type="button" class="rg-sub-chip" data-crop-ratio="3:2">3:2</button>
+                        <button type="button" class="rg-sub-chip" data-crop-ratio="16:9">16:9</button>
+                      </div>
+                      <div class="rg-slider-row">
+                        <div class="rg-slider-head"><span>拉直角度</span><span data-val="angle">0.0°</span></div>
+                        <input type="range" class="rg-range" min="-450" max="450" value="0" data-bind-val="angle" data-scale="0.1" data-suffix="°" data-label="调整拉直角度" />
+                      </div>
+                      <div class="rg-chip-row">
+                        <button type="button" class="rg-sub-chip" data-crop-act="水平翻转">水平翻转</button>
+                        <button type="button" class="rg-sub-chip" data-crop-act="垂直翻转">垂直翻转</button>
+                      </div>
+                    </div>
+
+                    <!-- 分页 3：移去 -->
+                    <div class="rg-tpane hidden" data-rg-tpane="heal">
+                      <div class="rg-pane-title">智能移去与修复</div>
+                      <div class="rg-chip-row">
+                        <button type="button" class="rg-sub-chip active" data-heal-mode="AI 智能移去">AI 智能移去</button>
+                        <button type="button" class="rg-sub-chip" data-heal-mode="修复画笔">修复画笔</button>
+                        <button type="button" class="rg-sub-chip" data-heal-mode="仿制">仿制</button>
+                      </div>
+                      <div class="rg-slider-row">
+                        <div class="rg-slider-head"><span>画笔大小</span><span data-val="hsize">32 px</span></div>
+                        <input type="range" class="rg-range" min="4" max="200" value="32" data-bind-val="hsize" data-suffix=" px" data-label="调整移去画笔大小" />
+                      </div>
+                      <div class="rg-slider-row">
+                        <div class="rg-slider-head"><span>羽化</span><span data-val="hfeath">40%</span></div>
+                        <input type="range" class="rg-range" min="0" max="100" value="40" data-bind-val="hfeath" data-suffix="%" data-label="调整移去羽化" />
+                      </div>
+                      <p class="rg-pane-note">涂抹画面中的传感器灰尘、电线或杂物，自动采样周围纹理进行无痕修补。</p>
+                    </div>
+
+                    <!-- 分页 4：蒙版（完整 13 种蒙版工具） -->
+                    <div class="rg-tpane hidden" data-rg-tpane="mask">
+                      <div class="rg-pane-title">新建蒙版图层</div>
+                      <div class="rg-mask-grid">
+                        <button type="button" class="rg-mask-btn" data-rg-mask="画笔">画笔</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="线性渐变">线性渐变</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="径向渐变">径向渐变</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="颜色范围">颜色范围</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="亮度范围">亮度范围</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="饱和度范围">饱和度范围</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="深度范围">深度范围</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="浏览物体">浏览物体</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="识别主体">识别主体</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="识别背景">识别背景</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="识别人物">识别人物</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="识别天空">识别天空</button>
+                        <button type="button" class="rg-mask-btn" data-rg-mask="涂抹选物体">涂抹选物体</button>
+                      </div>
+                      <label class="rg-switch-card">
+                        <span>人像皮肤精修</span>
+                        <input type="checkbox" id="rgSkinSwitch" />
+                      </label>
+                      <p class="rg-pane-note">点击上方任意工具可在画布中预览蒙版图层浮窗与叠加示意。</p>
+                    </div>
+                  </div>
+
+                  <!-- 右侧底部栏 -->
+                  <div class="rg-right-footer">
+                    <button type="button" class="rg-foot-btn" id="rgPrevPhotoBtn">前一张</button>
+                    <button type="button" class="rg-foot-btn" id="rgResetBtn">重制</button>
+                  </div>
+                </aside>
+              </div>
+
+              <!-- 底部胶片带 -->
+              <div class="rg-filmstrip" role="listbox" aria-label="示例照片胶片带">
+                <button type="button" class="rg-film-item active" data-rg-photo="sunset">
+                  <span class="rg-raw-tag">RAW</span>
+                  <img src="./assets/samples/sunset.jpg" alt="DSC06399.ARW" />
+                  <span>DSC06399.ARW</span>
+                </button>
+                <button type="button" class="rg-film-item" data-rg-photo="night">
+                  <span class="rg-raw-tag">RAW</span>
+                  <img src="./assets/samples/night-mirror.jpg" alt="DSC02671.ARW" />
+                  <span>DSC02671.ARW</span>
+                </button>
+                <button type="button" class="rg-film-item" data-rg-photo="starry">
+                  <span class="rg-raw-tag">AI</span>
+                  <img src="./assets/samples/starry-sky.jpg" alt="DSC08956-AI-2.dng" />
+                  <span>DSC08956-AI-2.dng</span>
+                </button>
+                <button type="button" class="rg-film-item" data-rg-photo="starry-raw">
+                  <span class="rg-raw-tag">RAW</span>
+                  <img src="./assets/samples/starry-noisy.jpg" alt="DSC08956.ARW" />
+                  <span>DSC08956.ARW</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ==================== 模式 2：图库工作区 ==================== -->
+            <div class="rg-workspace hidden" data-rg-workspace="library">
+              <div class="rg-lib-grid">
+                <aside class="rg-left-panel">
+                  <div class="rg-pane-title">图库</div>
+                  <div class="rg-list-items">
+                    <button type="button" class="rg-list-item active" data-lib-folder="all"><span>所有照片</span><span class="rg-count">4</span></button>
+                    <button type="button" class="rg-list-item" data-lib-folder="picked"><span>已挑选</span><span class="rg-count">2</span></button>
+                    <button type="button" class="rg-list-item" data-lib-folder="ai"><span>AI 降噪堆叠</span><span class="rg-count">1</span></button>
+                  </div>
+                  <div class="rg-pane-title" style="margin-top:14px;">来源文件夹</div>
+                  <div class="rg-list-items">
+                    <button type="button" class="rg-list-item" data-lib-folder="all">📁 2026 / 2026-12-05</button>
+                    <button type="button" class="rg-list-item" data-lib-folder="all">📁 flappybriefs / 夜景</button>
+                  </div>
+                </aside>
+
+                <div class="rg-lib-main">
+                  <div class="rg-lib-cards" id="rgLibCards">
+                    <button type="button" class="rg-lib-card active" data-lib-select="sunset" data-folder="all picked">
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">ARW</span><img src="./assets/samples/sunset.jpg" alt="DSC06399.ARW" /></div>
+                      <div class="rg-lib-meta"><strong>DSC06399.ARW</strong><span>★★★★☆</span></div>
+                    </button>
+                    <button type="button" class="rg-lib-card" data-lib-select="night" data-folder="all picked">
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">ARW</span><img src="./assets/samples/night-mirror.jpg" alt="DSC02671.ARW" /></div>
+                      <div class="rg-lib-meta"><strong>DSC02671.ARW</strong><span>★★★★★</span></div>
+                    </button>
+                    <button type="button" class="rg-lib-card" data-lib-select="starry" data-folder="all ai">
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">AI·DNG</span><img src="./assets/samples/starry-sky.jpg" alt="DSC08956-AI-2.dng" /></div>
+                      <div class="rg-lib-meta"><strong>DSC08956-AI-2.dng</strong><span>★★★★★</span></div>
+                    </button>
+                    <button type="button" class="rg-lib-card" data-lib-select="starry-raw" data-folder="all">
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">ARW</span><img src="./assets/samples/starry-noisy.jpg" alt="DSC08956.ARW" /></div>
+                      <div class="rg-lib-meta"><strong>DSC08956.ARW</strong><span>★★★☆☆</span></div>
+                    </button>
+                  </div>
+                  <div class="rg-lib-bar">
+                    <div class="rg-mini-seg">
+                      <button type="button" class="rg-mini-btn active">网格 · G</button>
+                      <button type="button" class="rg-mini-btn" id="rgLibOpenEditBtn">进入编辑 · E</button>
+                    </div>
+                    <label class="rg-size-slider">
+                      <span>缩略图大小</span>
+                      <input type="range" min="150" max="280" value="210" id="rgLibSize" />
+                    </label>
+                  </div>
+                </div>
+
+                <aside class="rg-right-panel rg-lib-info">
+                  <div class="rg-pane-title">照片信息</div>
+                  <div class="rg-kv"><span>文件</span><strong id="rgLibInfoFile">DSC06399.ARW</strong></div>
+                  <div class="rg-kv"><span>状态</span><strong>在线</strong></div>
+                  <div class="rg-kv"><span>相机</span><strong id="rgLibInfoCam">ILCE-7RM5</strong></div>
+                  <div class="rg-kv"><span>镜头</span><strong id="rgLibInfoLens">FE 70-200mm F4 Macro G</strong></div>
+                  <div class="rg-kv"><span>曝光参数</span><strong id="rgLibInfoExif">200 mm · f/8 · 1/50 s · ISO 100</strong></div>
+                  <div class="rg-kv"><span>分辨率</span><strong id="rgLibInfoRes">9504 × 6336</strong></div>
+                  <button type="button" class="btn btn-primary btn-sm" id="rgLibEditCta" style="margin-top:14px;width:100%;">在编辑工作区打开</button>
+                </aside>
+              </div>
+            </div>
+
+            <!-- ==================== 模式 3：导入工作区 ==================== -->
+            <div class="rg-workspace hidden" data-rg-workspace="import">
+              <div class="rg-lib-grid">
+                <aside class="rg-left-panel">
+                  <div class="rg-pane-title">导入源</div>
+                  <div class="rg-list-items">
+                    <button type="button" class="rg-list-item active">💾 flappybriefs</button>
+                    <button type="button" class="rg-list-item">💻 Macintosh HD</button>
+                    <button type="button" class="rg-list-item">🖼 图片</button>
+                    <button type="button" class="rg-list-item">📥 下载</button>
+                  </div>
+                </aside>
+
+                <div class="rg-lib-main">
+                  <div class="rg-import-head">
+                    <div class="rg-mini-seg">
+                      <button type="button" class="rg-mini-btn" data-imp-mode="复制">复制</button>
+                      <button type="button" class="rg-mini-btn" data-imp-mode="移动">移动</button>
+                      <button type="button" class="rg-mini-btn active" data-imp-mode="引用">引用（原位置）</button>
+                    </div>
+                    <div class="rg-import-actions">
+                      <button type="button" class="rg-mini-btn" id="rgImpAllBtn">全选</button>
+                      <button type="button" class="rg-mini-btn" id="rgImpNoneBtn">取消全选</button>
+                    </div>
+                  </div>
+                  <div class="rg-lib-cards">
+                    <label class="rg-lib-card rg-imp-card checked">
+                      <input type="checkbox" checked class="rg-imp-check" data-mb="42.5" />
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">ARW</span><img src="./assets/samples/sunset.jpg" alt="" /></div>
+                      <div class="rg-lib-meta"><strong>DSC06399.ARW</strong><span>42.5 MB</span></div>
+                    </label>
+                    <label class="rg-lib-card rg-imp-card checked">
+                      <input type="checkbox" checked class="rg-imp-check" data-mb="44.1" />
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">ARW</span><img src="./assets/samples/night-mirror.jpg" alt="" /></div>
+                      <div class="rg-lib-meta"><strong>DSC02671.ARW</strong><span>44.1 MB</span></div>
+                    </label>
+                    <label class="rg-lib-card rg-imp-card checked">
+                      <input type="checkbox" checked class="rg-imp-check" data-mb="61.8" />
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">DNG</span><img src="./assets/samples/starry-sky.jpg" alt="" /></div>
+                      <div class="rg-lib-meta"><strong>DSC08956-AI-2.dng</strong><span>61.8 MB</span></div>
+                    </label>
+                    <label class="rg-lib-card rg-imp-card">
+                      <input type="checkbox" class="rg-imp-check" data-mb="41.4" />
+                      <div class="rg-lib-thumb"><span class="rg-raw-tag">已导入</span><img src="./assets/samples/starry-noisy.jpg" alt="" /></div>
+                      <div class="rg-lib-meta"><strong>DSC08956.ARW</strong><span>41.4 MB</span></div>
+                    </label>
+                  </div>
+                </div>
+
+                <aside class="rg-right-panel rg-lib-info">
+                  <div class="rg-pane-title">导入方式</div>
+                  <p class="rg-pane-note" id="rgImpModeNote">直接引用当前位置的照片，不复制或移动。</p>
+                  <label class="rg-check-row"><input type="checkbox" checked /><span>跳过疑似重复照片</span></label>
+                  <label class="rg-check-row"><input type="checkbox" checked /><span>扫描时包含子文件夹</span></label>
+                  <div class="rg-pane-title" style="margin-top:14px;">导入摘要</div>
+                  <div class="rg-kv"><span>已选照片</span><strong id="rgImpCount">3 / 4 张</strong></div>
+                  <div class="rg-kv"><span>预计大小</span><strong id="rgImpSize">148.4 MB</strong></div>
+                  <button type="button" class="btn btn-primary btn-sm" id="rgImpConfirmBtn" style="margin-top:14px;width:100%;">引用导入 3 张</button>
+                </aside>
+              </div>
+            </div>
+
+            <!-- 导出弹窗示意 -->
+            <div class="rg-modal-backdrop hidden" id="rgExportModal">
+              <div class="rg-modal">
+                <div class="rg-modal-head">
+                  <strong>导出设置预览</strong>
+                  <button type="button" class="rg-hud-close" id="rgExportClose">×</button>
+                </div>
+                <div class="rg-kv"><span>文件格式</span><strong>JPEG / PNG / TIFF / DNG</strong></div>
+                <div class="rg-kv"><span>色彩空间</span><strong>Display P3 / sRGB / ProPhoto</strong></div>
+                <div class="rg-kv"><span>位深</span><strong>8 bit / 16 bit</strong></div>
+                <p class="rg-pane-note" style="margin-top:10px;">此窗口为网页端交互演示，下载桌面版即可体验完整 GPU 加速 RAW 导出。</p>
+                <a href="#download" class="btn btn-primary btn-sm" id="rgExportDownload" style="margin-top:10px;width:100%;">前往下载 macOS 版</a>
+              </div>
+            </div>
+          </div>
+          <p class="stage-hint">上方为 RawGlass 网页交互演示器：可自由切换「图库 / 编辑 / 导入」、拖动右侧可滚动滑块、开关「示波器 / 观察图层」、点击 13 种「蒙版」工具体验操作流程</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 亮点一：AI 降噪前后交互对比 -->
+    <section id="ai-denoise" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">AI DENOISE · 高感画质挽救</span>
+          <h2>AI 降噪前后对比演示</h2>
+          <p>
+            面对 ISO 3200 星空银河等极端弱光 RAW 素材，RawGlass AI 降噪可大幅消除彩色噪点与暗部颗粒，同时完整保留星点与细节质感。降噪结果保存为独立文件并自动与原图堆叠，<strong>拖动强度滑块即可与原图实时混合，无需重复计算</strong>。
+          </p>
+        </div>
+
+        <div class="compare-wrapper">
+          <div class="compare-toolbar">
+            <div class="compare-meta">
+              <span class="meta-pill">DSC08956-AI-2.dng</span>
+              <span class="meta-pill">16 mm · f/2 · 20 s · ISO 3200</span>
+            </div>
+            <div class="compare-presets" role="group" aria-label="对比快捷位置">
+              <button type="button" class="chip" data-compare-set="denoise" data-value="100">仅看原图 (0)</button>
+              <button type="button" class="chip active" data-compare-set="denoise" data-value="50">50% 对比</button>
+              <button type="button" class="chip" data-compare-set="denoise" data-value="0">仅看降噪后 (75)</button>
+            </div>
+          </div>
+
+          <div class="compare-container" data-compare="denoise" data-initial="50" tabindex="0" role="slider" aria-label="AI 降噪前后对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <!-- 底层：降噪后 (图9) -->
+            <img src="./assets/denoise-after.png" alt="AI 降噪后（强度 75）" class="compare-img compare-after" draggable="false" />
+            <!-- 上层裁剪：降噪前 (图10) -->
+            <div class="compare-before-wrap">
+              <img src="./assets/denoise-before.png" alt="AI 降噪前（强度 0）" class="compare-img compare-before" draggable="false" />
+            </div>
+
+            <span class="compare-label label-left">降噪前 · 强度 0</span>
+            <span class="compare-label label-right">AI 降噪后 · 强度 75</span>
+
+            <div class="compare-divider" aria-hidden="true">
+              <div class="compare-handle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="compare-footer">
+            <span>← 左右拖动中线滑块，或使用方向键精细对比星空噪点与右侧 100% 细节窗口 →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 亮点二：特色功能 观察图层 -->
+    <section id="inspection-layers" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">INSPECTION LAYERS · 特色诊断视图</span>
+          <h2>特色观察图层，把画面隐患看得一清二楚</h2>
+          <p>
+            修图时肉眼容易被色彩情绪干扰。开启 RawGlass 特色观察图层，一键切换专业视觉诊断视图，实时检视曝光反差、饱和度溢出与色阶断层，让每一次微调都有据可依。
+          </p>
+        </div>
+
+        <div class="inspection-grid">
+          <!-- 左侧：亮度 / 饱和度 / 色阶断层 / 原片 切换与对比 -->
+          <div class="inspection-main">
+            <div class="inspection-switch-bar">
+              <div class="segmented-control" role="tablist" aria-label="观察图层模式切换">
+                <button type="button" class="seg-btn active" data-inspect-layer="luminance" role="tab" aria-selected="true">亮度</button>
+                <button type="button" class="seg-btn" data-inspect-layer="saturation" role="tab" aria-selected="false">饱和度</button>
+                <button type="button" class="seg-btn" data-inspect-layer="banding" role="tab" aria-selected="false">色阶断层</button>
+                <button type="button" class="seg-btn" data-inspect-layer="original" role="tab" aria-selected="false">原片</button>
+              </div>
+              <button type="button" class="chip" id="inspectSplitToggle" aria-pressed="false">对比原片（左右拖动）</button>
+            </div>
+
+            <div class="inspection-stage">
+              <!-- 单图切换模式 -->
+              <div class="inspect-single" id="inspectSingleView">
+                <img
+                  id="inspectSingleImg"
+                  src="./assets/inspection-luminance.png"
+                  alt="RawGlass 亮度观察图层诊断视图"
+                  class="zoomable"
+                  data-caption="亮度观察图层（Luminance）：剥离色彩干扰，清晰检视画面黑白影调、高光溢出与暗部层次"
+                />
+              </div>
+
+              <!-- 滑动对比模式 -->
+              <div class="compare-container hidden" id="inspectSplitView" data-compare="inspect" data-initial="50" tabindex="0" role="slider" aria-label="原片与观察图层对比滑块" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                <img id="inspectSplitAfterImg" src="./assets/inspection-luminance.png" alt="观察图层视图" class="compare-img compare-after" draggable="false" />
+                <div class="compare-before-wrap">
+                  <img src="./assets/develop.png" alt="正常显影视图" class="compare-img compare-before" draggable="false" />
+                </div>
+                <span class="compare-label label-left">正常显影原片</span>
+                <span class="compare-label label-right" id="inspectSplitLabel">亮度观察图层</span>
+                <div class="compare-divider" aria-hidden="true">
+                  <div class="compare-handle">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧：图8 支持的观察图层菜单 + 3 种模式可点击联动 -->
+          <aside class="inspection-side">
+            <div class="menu-showcase-card">
+              <div class="menu-card-head">
+                <h3>目前支持的观察图层</h3>
+                <span class="pill-accent">点击切换演示</span>
+              </div>
+              <div class="menu-image-box">
+                <img
+                  src="./assets/inspection-menu.png"
+                  alt="RawGlass 观察图层菜单：关闭观察图层、亮度、饱和度、色阶断层"
+                  class="zoomable"
+                  data-caption="观察图层下拉菜单：支持亮度、饱和度、色阶断层实时切换"
+                />
+              </div>
+              <ul class="layer-list">
+                <li>
+                  <button type="button" class="layer-item-btn active" data-inspect-layer="luminance">
+                    <div class="layer-title">亮度（Luminance）</div>
+                    <p>剥离色彩干扰，以精准明度视图呈现画面反差、高光裁切与暗部层次。</p>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="layer-item-btn" data-inspect-layer="saturation">
+                    <div class="layer-title">饱和度（Saturation）</div>
+                    <p>直观定位色彩过饱和或灰闷区域，避免打印与屏幕显示出现色彩溢色。</p>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="layer-item-btn" data-inspect-layer="banding">
+                    <div class="layer-title">色阶断层（Banding）</div>
+                    <p>以伪彩色等高线放大检视天空渐变与暗部的色阶断层隐患，导出前及时修正。</p>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心功能与 UI 展示 -->
+    <section id="features" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">WORKFLOW &amp; INTERFACE · 全流程功能展示</span>
+          <h2>流畅直觉的修图工作流</h2>
+          <p>从数千张 RAW 素材的快速引用导入，到 AI 局部蒙版、精准颜色切片与三维色彩分级，每个工具都为高效出片而打磨。</p>
+        </div>
+
+        <!-- 交互式功能切换栏 -->
+        <div class="feature-tabs" role="tablist" aria-label="核心功能展示">
+          <button type="button" class="feature-tab active" data-feature="masking" role="tab" aria-selected="true">AI 智能蒙版</button>
+          <button type="button" class="feature-tab" data-feature="color-slice" role="tab" aria-selected="false">颜色切片</button>
+          <button type="button" class="feature-tab" data-feature="color-warper" role="tab" aria-selected="false">色彩分级</button>
+          <button type="button" class="feature-tab" data-feature="library" role="tab" aria-selected="false">图库管理</button>
+          <button type="button" class="feature-tab" data-feature="import" role="tab" aria-selected="false">批量导入</button>
+        </div>
+
+        <!-- 主展示区 -->
+        <div class="feature-showcase">
+          <div class="feature-media">
+            <img
+              id="featureImage"
+              src="./assets/masking-tools.png"
+              alt="AI 智能蒙版与丰富蒙版工具"
+              class="zoomable"
+              data-caption="AI 智能蒙版：内置 13 种专业蒙版工具（画笔、渐变、颜色/亮度/饱和度/深度范围、AI 主体/背景/人物/天空/物体识别）与人像皮肤精修"
+            />
+          </div>
+          <div class="feature-info">
+            <span class="feature-badge" id="featureBadge">13 种蒙版工具</span>
+            <h3 id="featureTitle">AI 智能蒙版与局部精修</h3>
+            <p id="featureDesc">
+              内置丰富的专业蒙版体系，涵盖传统画笔、线性/径向渐变、颜色/亮度/饱和度/深度范围选区，以及 AI 识别主体、背景、人物、天空、浏览物体与涂抹选物体，并集成人像皮肤精修。
+            </p>
+            <ul class="feature-points" id="featurePoints">
+              <li>AI 一键识别：主体、背景、人物、天空、浏览物体、涂抹选物体</li>
+              <li>精细范围选区：颜色范围、亮度范围、饱和度范围、深度范围</li>
+              <li>传统手绘与渐变：画笔、线性渐变、径向渐变，支持多层叠加与人像皮肤精修</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 全部功能缩略图速览 -->
+        <div class="gallery-grid" aria-label="全部界面预览">
+          <button type="button" class="gallery-card active" data-feature="masking">
+            <img src="./assets/masking-tools.png" alt="AI 智能蒙版" loading="lazy" />
+            <span>AI 智能蒙版</span>
+          </button>
+          <button type="button" class="gallery-card" data-feature="color-slice">
+            <img src="./assets/color-slice.png" alt="颜色切片" loading="lazy" />
+            <span>颜色切片</span>
+          </button>
+          <button type="button" class="gallery-card" data-feature="color-warper">
+            <img src="./assets/color-warper.png" alt="色彩分级" loading="lazy" />
+            <span>色彩分级</span>
+          </button>
+          <button type="button" class="gallery-card" data-feature="library">
+            <img src="./assets/library.png" alt="图库管理" loading="lazy" />
+            <span>图库管理</span>
+          </button>
+          <button type="button" class="gallery-card" data-feature="import">
+            <img src="./assets/import.png" alt="批量导入" loading="lazy" />
+            <span>批量导入</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下载与安装指引 -->
+    <section id="download" class="section">
+      <div class="container">
+        <div class="download-card">
+          <div class="download-main">
+            <div class="download-title-row">
+              <img src="./assets/app-icon.png" alt="RawGlass" class="download-icon" />
+              <div>
+                <div class="eyebrow-inline">免费公开测试版</div>
+                <h2>下载 RawGlass</h2>
+              </div>
+            </div>
+            <p class="download-desc">
+              macOS 独立压缩安装包，解压即用，内置本地 AI 降噪与镜头校正资源。所有编辑均以非破坏性 Sidecar 记录，原片始终安全。
+            </p>
+
+            <div class="download-specs-grid">
+              <div class="spec-item">
+                <span class="spec-label">当前版本</span>
+                <strong data-bind="version">0.3.5 Beta</strong>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">构建号</span>
+                <strong data-bind="build">20261216.2210</strong>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">安装包大小</span>
+                <strong data-bind="size">214 MB</strong>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">适用平台</span>
+                <strong data-bind="arch">Apple Silicon (arm64)</strong>
+              </div>
+            </div>
+
+            <div class="download-cta-row">
+              <a href="https://dl.rawglass.app/Rawglass-0.3.5beta-build20261216.2210.zip" id="primaryDownloadBtn" class="btn btn-primary btn-lg" data-download-trigger>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>直链下载测试版 (.zip)</span>
+              </a>
+              <span class="download-filename" data-bind="filename">Rawglass-0.3.5beta-build20261216.2210.zip</span>
+            </div>
+
+            <div class="sha-box">
+              <span class="sha-label">SHA-256 校验值</span>
+              <code id="sha256Code" data-bind="sha256"></code>
+              <button type="button" class="copy-btn" data-copy-target="sha256Code">复制</button>
+            </div>
+          </div>
+
+          <div class="install-guide" id="install-guide">
+            <h3>安装与首次打开说明</h3>
+            <ol class="guide-steps">
+              <li>下载 <code>.zip</code> 文件后双击解压，将解压出的 <strong>RawGlass.app</strong> 拖入 <strong>应用程序（Applications）</strong> 文件夹。</li>
+              <li>由于当前为早期测试版（暂未通过 Apple 公证），通过浏览器直接下载后，首次打开若提示 <strong>“已损坏，无法打开”</strong> 或 <strong>“无法验证开发者”</strong>，请在「终端」中执行以下命令解除隔离标记：</li>
+            </ol>
+            <div class="cmd-box">
+              <code id="xattrCmd">xattr -cr /Applications/RawGlass.app</code>
+              <button type="button" class="copy-btn" data-copy-target="xattrCmd">复制命令</button>
+            </div>
+            <p class="guide-tip">执行后即可正常双击启动 RawGlass。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/app-icon.png" alt="" class="footer-icon" />
+        <span>RawGlass · 原生 macOS RAW 暗房</span>
+      </div>
+      <div class="footer-right">
+        <span data-bind="footerVersion">v0.3.5 Beta</span>
+        <span class="sep">·</span>
+        <a href="#top">返回顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 全屏图片灯箱 -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="关闭预览">×</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="" />
+      <p id="lightboxCaption"></p>
+    </div>
+  </div>
+
+  <script src="./main.js"></script>
+</body>
+</html>
